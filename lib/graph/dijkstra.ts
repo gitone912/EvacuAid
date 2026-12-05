@@ -1,56 +1,46 @@
 import { GraphEntry } from './types'
+import { MinHeap } from './heap'
 
 export function dijkstra(
   graph: Map<string, GraphEntry>,
   startId: string,
   endId: string
 ): { path: string[]; cost: number } | null {
-  const dist = new Map<string, number>()
-  const prev = new Map<string, string | null>()
+  if (!graph.has(startId) || !graph.has(endId)) return null
+
+  const dist = new Map<string, number>([[startId, 0]])
+  const prev = new Map<string, string>()
   const visited = new Set<string>()
+  const pq = new MinHeap<string>()
+  pq.push(0, startId)
 
-  for (const id of graph.keys()) {
-    dist.set(id, Infinity)
-    prev.set(id, null)
-  }
-  dist.set(startId, 0)
-
-  // Array-based min priority queue
-  const pq: [number, string][] = [[0, startId]]
-
-  while (pq.length > 0) {
-    let minIdx = 0
-    for (let i = 1; i < pq.length; i++) {
-      if (pq[i][0] < pq[minIdx][0]) minIdx = i
-    }
-    const [cost, u] = pq.splice(minIdx, 1)[0]
-
-    if (u === endId) break
-    if (visited.has(u)) continue
+  while (pq.size > 0) {
+    const { priority: cost, value: u } = pq.pop()!
+    if (visited.has(u)) continue // stale entry (lazy deletion)
     visited.add(u)
+    if (u === endId) break
 
-    const entry = graph.get(u)
-    if (!entry) continue
-
-    for (const { id: v, weight } of entry.neighbors) {
+    for (const { id: v, weight } of graph.get(u)!.neighbors) {
       if (visited.has(v)) continue
-      const newDist = cost + weight
-      if (newDist < (dist.get(v) ?? Infinity)) {
-        dist.set(v, newDist)
+      const nd = cost + weight
+      if (nd < (dist.get(v) ?? Infinity)) {
+        dist.set(v, nd)
         prev.set(v, u)
-        pq.push([newDist, v])
+        pq.push(nd, v)
       }
     }
   }
 
-  if ((dist.get(endId) ?? Infinity) === Infinity) return null
+  if (!visited.has(endId)) return null
+  return { path: rebuild(prev, endId), cost: dist.get(endId)! }
+}
 
+export function rebuild(prev: Map<string, string>, endId: string): string[] {
   const path: string[] = []
-  let current: string | null = endId
-  while (current !== null) {
-    path.unshift(current)
-    current = prev.get(current) ?? null
+  let c: string | undefined = endId
+  while (c !== undefined) {
+    path.push(c)
+    c = prev.get(c)
   }
-
-  return { path, cost: dist.get(endId)! }
+  return path.reverse()
 }

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "npx -y tsx@4.19.2 --test tests/*.test.ts"
   },
   "dependencies": {
     "next": "16.2.1",
